@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gantt Project — Manajemen &amp; Penjadwalan Proyek</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ===================== TOOLBAR ===================== -->
+  <header class="toolbar">
+    <div class="brand">
+      <span class="logo">&#9636;</span>
+      <div class="brand-text">
+        <strong>Gantt Project</strong>
+        <small>Manajemen &amp; Penjadwalan Proyek</small>
+      </div>
+    </div>
+
+    <div class="tb-group">
+      <button id="btnAddTask" class="btn primary" title="Tambah tugas baru di level atas">+ Tugas</button>
+      <button id="btnSample" class="btn" title="Muat data contoh proyek">Contoh</button>
+      <button id="btnClear" class="btn" title="Hapus semua tugas">Bersihkan</button>
+    </div>
+
+    <div class="tb-group">
+      <button id="btnZoomOut" class="btn icon" title="Zoom out">&#8722;</button>
+      <span id="zoomLabel" class="zoom-label">16 px/hari</span>
+      <button id="btnZoomIn" class="btn icon" title="Zoom in">+</button>
+      <button id="btnToday" class="btn" title="Gulir ke hari ini">Hari Ini</button>
+      <label class="chk" title="Tampilkan jalur kritis">
+        <input type="checkbox" id="chkCritical"> Jalur Kritis
+      </label>
+    </div>
+
+    <div class="tb-group">
+      <button id="btnExport" class="btn" title="Ekspor proyek ke file JSON">Ekspor JSON</button>
+      <button id="btnImport" class="btn" title="Impor proyek dari file JSON">Impor JSON</button>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    </div>
+
+    <div class="tb-spacer"></div>
+
+    <div class="stats" id="stats">
+      <span class="stat"><b id="stTasks">0</b> tugas</span>
+      <span class="stat"><b id="stProgress">0%</b> selesai</span>
+      <span class="stat"><b id="stDuration">0</b> hari</span>
+      <span class="stat" id="stRangeWrap" title="Rentang proyek"><b id="stRange">—</b></span>
+    </div>
+  </header>
+
+  <!-- ===================== WORKSPACE ===================== -->
+  <main class="workspace" id="workspace">
+    <div class="ws-grid" id="wsGrid">
+
+      <!-- Header: kolom tabel + timeline -->
+      <div class="hdr-row">
+        <div class="hdr-left">
+          <div class="hc hc-wbs">WBS</div>
+          <div class="hc hc-name">Nama Tugas</div>
+          <div class="hc hc-start">Mulai</div>
+          <div class="hc hc-finish">Selesai</div>
+          <div class="hc hc-dur">Durasi</div>
+          <div class="hc hc-prog">%</div>
+          <div class="hc hc-owner">Penanggung&nbsp;Jawab</div>
+          <div class="hc hc-dep">Dep</div>
+          <div class="hc hc-act">Aksi</div>
+        </div>
+        <div class="hdr-right" id="hdrRight">
+          <div class="month-row" id="monthRow"></div>
+          <div class="day-row" id="dayRow"></div>
+          <div class="today-flag" id="todayFlag" hidden>Hari ini</div>
+        </div>
+      </div>
+
+      <!-- Baris: tabel + lane Gantt -->
+      <div class="rows" id="rows">
+        <!-- diisi oleh table.js / gantt.js -->
+        <svg class="dep-layer" id="depLayer" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="today-line" id="todayLine" hidden></div>
+        <div class="empty-state" id="emptyState">
+          <p><strong>Belum ada tugas.</strong></p>
+          <p>Tekan <b>+ Tugas</b> untuk menambah, atau <b>Contoh</b> untuk memuat data proyek contoh.</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ===================== MODAL DEPENDENSI ===================== -->
+  <div class="modal-backdrop" id="depModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depModalTitle">
+      <div class="modal-head">
+        <h3 id="depModalTitle">Dependensi Tugas</h3>
+        <button class="btn icon" id="depClose" title="Tutup">&times;</button>
+      </div>
+      <p class="modal-sub" id="depHint">Pilih tugas yang <b>harus selesai</b> sebelum tugas ini dimulai (Finish-to-Start).</p>
+      <div class="modal-body" id="depList"></div>
+      <div class="modal-foot">
+        <button class="btn" id="depCancel">Batal</button>
+        <button class="btn primary" id="depSave">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== KONFIRMASI ===================== -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Konfirmasi</h3>
+      </div>
+      <p class="modal-sub" id="confirmText"></p>
+      <div class="modal-foot">
+        <button class="btn" id="confirmNo">Batal</button>
+        <button class="btn danger" id="confirmYes">Ya, lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== FORM TAMBAH TUGAS ===================== -->
+  <div class="modal-backdrop" id="taskModal" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+      <div class="modal-head">
+        <h3 id="taskModalTitle">Tambah Tugas Baru</h3>
+        <button class="btn icon" id="taskClose" title="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-body task-form">
+        <div class="form-error" id="taskError" hidden>Periksa kembali data yang ditandai merah.</div>
+
+        <label class="fld">
+          <span>Nama tugas <b>*</b></span>
+          <input type="text" id="fName" maxlength="120" placeholder="mis. Analisis Kebutuhan" autocomplete="off">
+          <em class="err" id="errName" hidden></em>
+        </label>
+
+        <div class="fld-row">
+          <label class="fld">
+            <span>Tanggal mulai <b>*</b></span>
+            <input type="date" id="fStart">
+            <em class="err" id="errStart" hidden></em>
+          </label>
+          <label class="fld">
+            <span>Durasi (hari)</span>
+            <input type="number" id="fDur" min="0" max="3650" step="1" value="3">
+            <em class="err" id="errDur" hidden></em>
+          </label>
+          <label class="fld">
+            <span>Tanggal selesai</span>
+            <input type="date" id="fEnd">
+            <em class="err" id="errEnd" hidden></em>
+          </label>
+        </div>
+
+        <div class="fld-row">
+          <label class="fld">
+            <span>Progress (%)</span>
+            <input type="number" id="fProg" min="0" max="100" step="5" value="0">
+            <em class="err" id="errProg" hidden></em>
+          </label>
+          <label class="fld">
+            <span>Penanggung jawab / resource</span>
+            <input type="text" id="fOwner" maxlength="60" placeholder="mis. Andi" autocomplete="off">
+            <em class="err" id="errOwner" hidden></em>
+          </label>
+        </div>
+
+        <div class="fld">
+          <span>Predecessor / Dependensi</span>
+          <p class="fld-hint">Tugas yang harus <b>selesai lebih dulu</b> sebelum tugas ini mulai (opsional, pola Finish-to-Start).</p>
+          <div class="dep-picker" id="fDeps"></div>
+        </div>
+
+        <p class="fld-hint">Durasi <b>0</b> = milestone. Ubah durasi <i>atau</i> tanggal selesai — keduanya saling mengikuti. Ketergantungan dapat menjadwalkan ulang tanggal otomatis.</p>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn" id="taskCancel">Batal</button>
+        <button class="btn primary" id="taskSave">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/scheduler.js"></script>
+  <script src="js/table.js"></script>
+  <script src="js/gantt.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
