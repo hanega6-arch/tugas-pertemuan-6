@@ -11,6 +11,8 @@ const Store = (() => {
   const KEY = 'ganttProject.v1';
   let state = null;
   const listeners = [];
+  let remoteReady = false;
+  let remoteTimer = null;
 
   /* ---------- util tanggal (date lokal, tanpa timezone) ---------- */
   const pad = n => String(n).padStart(2, '0');
@@ -58,6 +60,48 @@ const Store = (() => {
       localStorage.setItem(KEY, JSON.stringify(state));
     } catch (e) {
       console.warn('Gagal menyimpan ke localStorage:', e);
+    }
+  }
+
+  // Database MySQL melalui api.php; localStorage tetap menjadi cadangan offline.
+  function queueRemoteSave() {
+    if (!remoteReady) return;
+    clearTimeout(remoteTimer);
+    remoteTimer = setTimeout(async () => {
+      try {
+        const response = await fetch('api.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.message || 'Gagal menyimpan ke database.');
+        window.dispatchEvent(new CustomEvent('gantt:database-saved'));
+      } catch (e) {
+        console.warn('Sinkronisasi database gagal; data lokal tetap tersimpan:', e);
+        window.dispatchEvent(new CustomEvent('gantt:database-error', { detail: e.message }));
+      }
+    }, 500);
+  }
+
+  async function loadRemote() {
+    try {
+      const response = await fetch('api.php', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.message || 'Database belum siap.');
+      remoteReady = true;
+      if (result.state && Array.isArray(result.state.tasks)) {
+        state = sanitize(result.state);
+        save();
+        listeners.forEach(fn => { try { fn(state); } catch (e) { console.error(e); } });
+      } else {
+        queueRemoteSave();
+      }
+      return { connected: true, hasState: !!result.state };
+    } catch (e) {
+      remoteReady = false;
+      console.warn('Database belum terhubung; menggunakan localStorage:', e);
+      return { connected: false, message: e.message };
     }
   }
 
@@ -129,6 +173,7 @@ const Store = (() => {
   /* ---------- mutations ---------- */
   function commit() {
     save();
+    queueRemoteSave();
     listeners.forEach(fn => { try { fn(state); } catch (e) { console.error(e); } });
   }
 
@@ -278,7 +323,7 @@ const Store = (() => {
     getState: () => state,
     getTask, childrenOf, isDescendant,
     addTask, addSubtask, updateTask, deleteTask, setProject, clearAll,
-    exportJSON, importJSON, loadSample,
+    exportJSON, importJSON, loadSample, loadRemote,
     todayISO, parseISO, toISO, addDays, uid, newTask
   };
 })();
