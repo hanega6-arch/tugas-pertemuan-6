@@ -446,7 +446,7 @@
     const firstRun = !localStorage.getItem('ganttProject.v1');
     Store.init();
     const remote = await Store.loadRemote();
-    if (firstRun && !Store.getState().tasks.length && !remote.connected) {
+    if (firstRun && !Store.getState().tasks.length) {
       Store.loadSample(); // sekali jalan: isi data contoh agar langsung terlihat
     }
 
