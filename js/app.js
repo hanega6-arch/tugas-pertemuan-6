@@ -442,10 +442,11 @@
   }
 
   /* ================= INIT ================= */
-  function init() {
+  async function init() {
     const firstRun = !localStorage.getItem('ganttProject.v1');
     Store.init();
-    if (firstRun && !Store.getState().tasks.length) {
+    const remote = await Store.loadRemote();
+    if (firstRun && !Store.getState().tasks.length && !remote.connected) {
       Store.loadSample(); // sekali jalan: isi data contoh agar langsung terlihat
     }
 
@@ -469,6 +470,8 @@
     wireToolbar();
     render();
     Gantt.scrollToToday();
+    if (remote.connected) toast('Database MySQL terhubung. Perubahan disimpan ke server.', 'ok');
+    else toast('Database belum dikonfigurasi. Data sementara disimpan di perangkat ini.', 'error');
   }
 
   document.addEventListener('DOMContentLoaded', init);
