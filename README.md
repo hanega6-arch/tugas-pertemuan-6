@@ -55,7 +55,10 @@ gantt-project/
 │   ├── table.js        # Render & edit tabel WBS (flatten pohon, event delegation)
 │   ├── gantt.js        # Render timeline, batang, garis dependency, drag & zoom
 │   └── app.js          # Controller: toolbar, modal, statistik, koordinasi modul
-├── config.sample.php   # Contoh konfigurasi database (salin ke config.php)\n├── schema.sql          # Struktur tabel MySQL\n├── DATABASE_SETUP.md  # Panduan konfigurasi database\n└── README.md
+├── config.sample.php   # Contoh konfigurasi database (salin ke config.php)
+├── schema.sql          # Struktur tabel MySQL
+├── DATABASE_SETUP.md  # Panduan konfigurasi database
+└── README.md
 ```
 
 ---
