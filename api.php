@@ -47,7 +47,7 @@ if ($method === 'POST') {
     }
     if (count($data['tasks']) > 5000) respond(422, ['ok' => false, 'message' => 'Jumlah tugas melebihi batas.']);
     $clean = [
-        'projectName' => mb_substr(trim((string)($data['projectName'] ?? 'Proyek Sistem Informasi')), 0, 150),
+        'projectName' => substr(trim((string)($data['projectName'] ?? 'Proyek Sistem Informasi')), 0, 150),
         'projectStart' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($data['projectStart'] ?? '')) ? $data['projectStart'] : date('Y-m-d'),
         'tasks' => array_values($data['tasks'])
     ];
