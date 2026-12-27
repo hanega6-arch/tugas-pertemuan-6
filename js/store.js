@@ -91,7 +91,13 @@ const Store = (() => {
       if (!response.ok || !result.ok) throw new Error(result.message || 'Database belum siap.');
       remoteReady = true;
       if (result.state && Array.isArray(result.state.tasks)) {
-        state = sanitize(result.state);
+        const remoteState = sanitize(result.state);
+        // Jangan menimpa data lokal yang sudah ada dengan database baru yang masih kosong.
+        if (remoteState.tasks.length === 0 && state.tasks.length > 0) {
+          queueRemoteSave();
+          return { connected: true, hasState: false };
+        }
+        state = remoteState;
         save();
         listeners.forEach(fn => { try { fn(state); } catch (e) { console.error(e); } });
       } else {
