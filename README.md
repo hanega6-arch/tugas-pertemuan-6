@@ -3,19 +3,19 @@
 Aplikasi web sederhana untuk **manajemen dan penjadwalan proyek** berdasarkan konsep
 **Gantt Project** (tugas Sistem Informasi — Pertemuan 6).
 
-Aplikasi berjalan **100% lokal di Windows** tanpa server dan tanpa instalasi apa pun:
-cukup klik dua kali file `index.html`.
+Aplikasi menggunakan **PHP dan MySQL** untuk penyimpanan server, dengan `localStorage` sebagai cadangan ketika database belum dikonfigurasi. Antarmuka Gantt tetap memakai HTML, CSS, dan JavaScript.
 
 ---
 
 ## Cara Menjalankan
 
-1. Pastikan komputer memiliki browser (Chrome / Edge / Firefox).
-2. Buka folder aplikasi, **klik dua kali `index.html`**.
-3. Aplikasi terbuka dan langsung menampilkan **data contoh proyek**.
+1. Gunakan hosting yang mendukung PHP dan MySQL atau server lokal seperti XAMPP.
+2. Buat database MySQL dan impor `schema.sql` melalui phpMyAdmin.
+3. Salin `config.sample.php` menjadi `config.php`, lalu isi kredensial database.
+4. Buka aplikasi melalui `index.php` (bukan `index.html`).
+5. Tambah atau ubah tugas; aplikasi mengirim perubahan ke `api.php` dan memuat kembali data dari MySQL.
 
-> Tidak perlu `npm`, `python`, XAMPP, atau koneksi internet.
-> Data tersimpan otomatis di `localStorage` browser, jadi tetap ada setelah browser ditutup.
+Panduan rinci tersedia di [DATABASE_SETUP.md](DATABASE_SETUP.md). Jangan unggah `config.php` ke repository publik.
 
 ---
 
@@ -30,7 +30,7 @@ cukup klik dua kali file `index.html`.
 | 5 | **Penjadwalan otomatis** | Tanggal mulai/selesai dihitung ulang otomatis saat durasi/dependency/tanggal diubah |
 | 6 | **Milestone** | Tugas berdurasi 0 ditampilkan sebagai belah ketupat oranye |
 | 7 | **Zoom timeline** | 5 level (6–32 px/hari) |
-| 8 | **Penyimpanan otomatis** | localStorage + **Ekspor/Impor JSON** untuk backup atau pengumpulan tugas |
+| 8 | **Penyimpanan otomatis** | MySQL melalui PHP API, dengan localStorage sebagai cadangan; Ekspor/Impor JSON tetap tersedia |
 | 9 | **Indikator keterlambatan** | Batang merah bila tugas belum 100% tetapi sudah lewat tanggal selesainya |
 | 10 | **Jalur kritis** *(opsional)* | Centang "Jalur Kritis" untuk menyorot task dengan slack = 0 |
 | 11 | **Penanda hari ini** | Garis merah putus-putus pada posisi tanggal hari ini |
@@ -46,7 +46,7 @@ tombol **Dep** untuk dependensi.
 
 ```
 gantt-project/
-├── index.html          # Halaman utama: toolbar, tabel WBS, area Gantt, modal
+├── index.php           # Titik masuk aplikasi PHP\n├── index.html          # Antarmuka utama: toolbar, tabel WBS, area Gantt, modal\n├── api.php             # API GET/POST untuk data proyek
 ├── css/
 │   └── style.css       # Gaya layout sticky (tabel kiri | timeline kanan), batang, modal
 ├── js/
@@ -55,6 +55,9 @@ gantt-project/
 │   ├── table.js        # Render & edit tabel WBS (flatten pohon, event delegation)
 │   ├── gantt.js        # Render timeline, batang, garis dependency, drag & zoom
 │   └── app.js          # Controller: toolbar, modal, statistik, koordinasi modul
+├── config.sample.php   # Contoh konfigurasi database (salin ke config.php)
+├── schema.sql          # Struktur tabel MySQL
+├── DATABASE_SETUP.md  # Panduan konfigurasi database
 └── README.md
 ```
 
@@ -90,7 +93,7 @@ dependensi  ──►  topological sort (Kahn)
               render tabel + diagram Gantt + garis dependency
 ```
 
-Setiap perubahan (edit, drag, hapus, impor) → `Store.commit()` → hitung ulang jadwal → render ulang → simpan ke localStorage.
+Setiap perubahan (edit, drag, hapus, impor) → `Store.commit()` → hitung ulang jadwal → render ulang → simpan ke localStorage dan, jika tersedia, sinkronkan ke MySQL melalui `api.php`.
 
 ## Ekspor / Impor
 
